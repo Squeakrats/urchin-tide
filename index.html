@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b2233" />
+    <meta name="description" content="A falling-pair puzzle game set in a rock pool. Match four to clear the critters." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Urchin Tide</title>
+  </head>
+  <body>
+    <main id="app">
+      <header id="hud">
+        <div class="stat"><span>Level</span><b id="hud-level">1</b></div>
+        <div class="stat"><span>Critters</span><b id="hud-left">0</b></div>
+        <div class="stat"><span>Score</span><b id="hud-score">0</b></div>
+        <div class="stat"><span>Next</span><canvas id="next" width="48" height="24"></canvas></div>
+        <button id="pause" aria-label="Pause">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+        </button>
+      </header>
+
+      <div id="board-wrap">
+        <canvas id="board" aria-label="Game board"></canvas>
+        <div id="chain" aria-live="polite"></div>
+      </div>
+
+      <div id="pad-move" class="pad">
+        <button data-act="left" aria-label="Move left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button data-act="down" aria-label="Move down faster">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+        </button>
+        <button data-act="right" aria-label="Move right">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+      <div id="pad-turn" class="pad">
+        <button data-act="ccw" aria-label="Rotate left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.6 5" /></svg>
+        </button>
+        <button data-act="cw" aria-label="Rotate right">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.5 10a7.5 7.5 0 1 0 .6 5" /></svg>
+        </button>
+      </div>
+
+      <aside id="keys">
+        <dl>
+          <div><dt>← →</dt><dd>Move</dd></div>
+          <div><dt>↓</dt><dd>Lower</dd></div>
+          <div><dt>Space</dt><dd>Drop</dd></div>
+          <div><dt>X or ↑</dt><dd>Rotate right</dd></div>
+          <div><dt>Z</dt><dd>Rotate left</dd></div>
+          <div><dt>P</dt><dd>Pause</dd></div>
+          <div><dt>M</dt><dd>Mute</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <div id="overlay">
+      <section id="menu" role="dialog" aria-labelledby="title" aria-describedby="message">
+        <canvas id="cast" aria-hidden="true"></canvas>
+        <h1 id="title">Urchin Tide</h1>
+        <p id="message"></p>
+        <div id="setup">
+          <div class="row">
+            <span>Level</span>
+            <div class="stepper">
+              <button id="level-down" aria-label="Lower level">−</button>
+              <output><b id="level">1</b><small id="level-count"></small></output>
+              <button id="level-up" aria-label="Higher level">+</button>
+            </div>
+          </div>
+          <div class="row">
+            <span>Speed</span>
+            <div class="group">
+              <button data-speed="0">Low</button>
+              <button data-speed="1">Mid</button>
+              <button data-speed="2">High</button>
+            </div>
+          </div>
+        </div>
+        <button id="primary">Play</button>
+        <button id="quit">Back to title</button>
+        <div class="group" id="audio">
+          <button id="sfx">Sounds</button>
+          <button id="music">Music</button>
+        </div>
+        <p id="howto">Drag to steer, tap either side to rotate, flick down to drop.</p>
+        <p id="best"></p>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
