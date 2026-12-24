@@ -3,8 +3,9 @@ import { play, sound, tickMusic, unlockAudio } from './audio';
 import { critterCount, Game, H, MAX_LEVEL, W, type GameEvent, type Speed } from './engine';
 import { Input } from './input';
 import { drawBoard, drawCast, drawNext } from './render';
+import { parseScores, record, type Score } from './scores';
 
-type Screen = 'title' | 'playing' | 'paused' | 'won' | 'lost';
+type Screen = 'title' | 'scores' | 'playing' | 'paused' | 'won' | 'lost';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const boardWrap = $('board-wrap');
@@ -16,17 +17,44 @@ const primary = $<HTMLButtonElement>('primary');
 const quit = $<HTMLButtonElement>('quit');
 
 const KEY = 'urchin-tide';
-const save = { level: 1, speed: 1 as Speed, best: 0, sfx: true, music: true };
+const save = { level: 1, speed: 1 as Speed, sfx: true, music: true };
 try {
   const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
   if (Number.isInteger(raw.level)) save.level = Math.min(MAX_LEVEL, Math.max(1, raw.level));
   if ([0, 1, 2].includes(raw.speed)) save.speed = raw.speed;
-  if (Number.isFinite(raw.best)) save.best = raw.best;
   if (typeof raw.sfx === 'boolean') save.sfx = raw.sfx;
   if (typeof raw.music === 'boolean') save.music = raw.music;
 } catch {
   // Storage blocked or corrupt: play with defaults.
 }
+const SCORES_KEY = 'urchin-tide-scores';
+let scores: Score[] = [];
+try {
+  scores = parseScores(JSON.parse(localStorage.getItem(SCORES_KEY) ?? '[]'));
+} catch {
+  // Corrupt or blocked: start a fresh table.
+}
+
+/** The run in progress: one game from the title, carried across levels. */
+let run = { id: '', from: 1, speed: 1 as Speed };
+let rank = 0;
+
+function recordRun() {
+  ({ table: scores, rank } = record(scores, {
+    id: run.id,
+    score: game.score,
+    from: run.from,
+    to: game.level,
+    speed: run.speed,
+    date: Date.now(),
+  }));
+  try {
+    localStorage.setItem(SCORES_KEY, JSON.stringify(scores));
+  } catch {
+    // Private browsing: the table lasts until the tab closes.
+  }
+}
+
 function persist() {
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
@@ -46,7 +74,7 @@ function onEvent(e: GameEvent, n?: number) {
     if (n && n > 1) showChain(n);
   }
   if (e === 'won' || e === 'lost') {
-    save.best = Math.max(save.best, game.score);
+    recordRun();
     if (e === 'won') save.level = Math.min(MAX_LEVEL, game.level + 1);
     persist();
     show(e);
@@ -62,6 +90,7 @@ function showChain(n: number) {
 }
 
 function start(carryScore = 0) {
+  if (!carryScore) run = { id: `${Date.now()}-${Math.random()}`, from: save.level, speed: save.speed };
   game = new Game(save.level, save.speed, carryScore, Math.random, onEvent);
   show('playing');
 }
@@ -75,15 +104,20 @@ function show(next: Screen) {
     return;
   }
   const last = game.level === MAX_LEVEL;
+  const over = next === 'lost' || (next === 'won' && last);
+  const placed = rank === 1 ? 'New high score!' : rank ? `That’s #${rank} on your high scores.` : '';
   const copy = {
     title: ['Urchin Tide', 'Line up four of a colour to wash the critters out of the pool.', 'Play'],
+    scores: ['High scores', scores.length ? '' : 'No scores yet. Clear a pool to get on the board.', 'Play'],
     paused: ['Paused', `Level ${game.level}, ${game.critters} critters left.`, 'Resume'],
     won: [
       last ? 'Ocean cleared' : 'Pool cleared',
-      last ? `You finished every level with ${game.score} points.` : `Score ${game.score}. Next up: level ${save.level}.`,
+      last
+        ? `You finished every level with ${game.score} points. ${placed}`
+        : `Score ${game.score}. Next up: level ${save.level}.`,
       last ? 'Play level 20 again' : 'Next level',
     ],
-    lost: ['Pool’s full', `Score ${game.score}. ${game.critters} critters were left.`, 'Try again'],
+    lost: ['Pool’s full', `Score ${game.score}. ${game.critters} critters were left. ${placed}`, 'Try again'],
   }[next];
   $('title').textContent = copy[0];
   $('message').textContent = copy[1];
@@ -92,14 +126,37 @@ function show(next: Screen) {
   $('howto').hidden = next !== 'title';
   cast.hidden = next !== 'title';
   quit.hidden = next === 'title';
+  $('show-scores').hidden = next !== 'title' || !scores.length;
+  renderScores(next === 'scores' || (over && rank > 0));
   syncMenu();
   primary.focus({ preventScroll: true });
+}
+
+const SPEEDS = ['Low', 'Mid', 'High'];
+const day = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+function renderScores(visible: boolean) {
+  const list = $('scores');
+  list.hidden = !visible || !scores.length;
+  if (list.hidden) return;
+  list.replaceChildren(
+    ...scores.map((s, i) => {
+      const li = document.createElement('li');
+      if (s.id === run.id) li.className = 'mine';
+      const levels = s.from === s.to ? `Level ${s.to}` : `Levels ${s.from}–${s.to}`;
+      li.innerHTML = '<span></span><b></b><small></small>';
+      li.children[0].textContent = String(i + 1);
+      li.children[1].textContent = String(s.score);
+      li.children[2].textContent = `${levels} · ${SPEEDS[s.speed]} · ${day.format(s.date)}`;
+      return li;
+    }),
+  );
 }
 
 function syncMenu() {
   $('level').textContent = String(save.level);
   $('level-count').textContent = `${critterCount(save.level)} critters`;
-  $('best').textContent = save.best ? `Best score ${save.best}` : '';
+  $('show-scores').textContent = scores.length ? `High scores · best ${scores[0].score}` : '';
   document.querySelectorAll<HTMLElement>('[data-speed]').forEach((b) =>
     b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === save.speed)),
   );
@@ -124,6 +181,7 @@ function activate() {
 
 primary.addEventListener('click', activate);
 quit.addEventListener('click', () => show('title'));
+$('show-scores').addEventListener('click', () => show('scores'));
 $('pause').addEventListener('click', () => screen === 'playing' && show('paused'));
 $('level-down').addEventListener('click', () => changeLevel(-1));
 $('level-up').addEventListener('click', () => changeLevel(1));

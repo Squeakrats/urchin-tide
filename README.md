@@ -15,6 +15,13 @@ Loose shells fall and can set off chains, which multiply the score.
 | Pause | pause button | P or Esc |
 | Mute | in the menu | M |
 
+## High scores
+
+The top 10 runs are kept in the browser's localStorage, so they belong to one
+device and browser. A run starts at Play and carries on through "Next level"
+until the pool fills or the last level is cleared. Its score is saved after every
+level, so closing the tab doesn't lose a cleared level.
+
 ## Develop
 
     npm install
@@ -46,4 +53,5 @@ is used. The worker's logic is in `src/sw.js`, and the step that writes it is in
 - `src/render.ts`: canvas drawing
 - `src/input.ts`: keyboard, buttons and gestures
 - `src/audio.ts`: synthesised effects and music
+- `src/scores.ts`: the high score table, with no browser dependencies
 - `src/main.ts`: screens, saved settings and the frame loop
