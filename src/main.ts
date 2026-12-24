@@ -182,3 +182,12 @@ function frame(now: number) {
 
 show('title');
 requestAnimationFrame(frame);
+
+// Offline play: cache the game once it has loaded (production builds only).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Unsupported or blocked (e.g. private mode): the game still runs online.
+    });
+  });
+}

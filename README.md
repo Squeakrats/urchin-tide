@@ -30,6 +30,16 @@ Loose shells fall and can set off chains, which multiply the score.
 
 Asset paths are relative, so any repository name works.
 
+## Offline play
+
+The game is a PWA. After one visit it works offline and can be installed
+("Add to Home Screen" on phones, the install icon in desktop Chrome). The build
+writes `dist/sw.js`, a service worker that caches every file in `dist/`.
+When the player is online the page always comes from the network, so each
+deploy reaches them on their next load. When they are offline the cached copy
+is used. The worker's logic is in `src/sw.js`, and the step that writes it is in
+`vite.config.ts`. It only runs in production builds, not under `npm run dev`.
+
 ## Layout
 
 - `src/engine.ts`: rules, with no browser dependencies
